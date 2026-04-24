@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bicicletário SV">
+<meta name="theme-color" content="#0d1117">
+<title>Bicicletário SV</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0d1117;--surface:#161b22;--surface2:#21262d;--border:rgba(255,255,255,0.08);--text:#e6edf3;--muted:#7d8590;--func:#3fb950;--func-bg:rgba(63,185,80,0.1);--func-border:rgba(63,185,80,0.3);--cli:#58a6ff;--cli-bg:rgba(88,166,255,0.1);--cli-border:rgba(88,166,255,0.3);--ifd:#ea1d2c;--ifd-bg:rgba(234,29,44,0.1);--ifd-border:rgba(234,29,44,0.3);--total:#e3b341;--elet:#bc8cff}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{height:100%;background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);overflow:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.02) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+  .app{position:relative;z-index:1;height:100vh;display:grid;grid-template-rows:auto auto 1fr auto;max-width:700px;margin:0 auto;padding:0 20px}
+  header{padding:16px 0 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+  .header-left{display:flex;align-items:center;gap:12px}
+  .header-icon{width:40px;height:40px;background:linear-gradient(135deg,#3fb950,#1a7f37);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 16px rgba(63,185,80,0.25)}
+  .header-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800}
+  .header-title span{color:var(--func)}
+  .header-date{font-size:11px;font-weight:500;color:var(--muted);background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 14px;text-align:right}
+  .header-date b{display:block;color:var(--text);font-size:12px}
+  .tabs{display:flex;border-bottom:1px solid var(--border)}
+  .tab{flex:1;padding:10px 0;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;letter-spacing:0.8px;text-transform:uppercase;color:var(--muted);background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s}
+  .tab.active{color:var(--func);border-bottom-color:var(--func)}
+  .page{display:none;flex:1;overflow-y:auto;padding:16px 0;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch;padding-bottom:80px}
+  .page.active{display:flex}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px}
+  .card-label{font-family:'Syne',sans-serif;font-weight:700;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+  .counters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .counter-card{border-radius:16px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;border:1.5px solid transparent;position:relative;overflow:hidden}
+  .counter-card::before{content:'';position:absolute;inset:0;opacity:0.04;border-radius:inherit}
+  .counter-card.func{background:var(--func-bg);border-color:var(--func-border)}
+  .counter-card.func::before{background:var(--func)}
+  .counter-card.cli{background:var(--cli-bg);border-color:var(--cli-border)}
+  .counter-card.cli::before{background:var(--cli)}
+  .counter-card.ifd{background:var(--ifd-bg);border-color:var(--ifd-border)}
+  .counter-card.ifd::before{background:var(--ifd)}
+  .card-icon{font-size:24px;line-height:1}
+  .card-label-cat{font-family:'Syne',sans-serif;font-weight:700;font-size:11px;letter-spacing:0.8px;text-transform:uppercase}
+  .counter-card.func .card-label-cat{color:var(--func)}
+  .counter-card.cli .card-label-cat{color:var(--cli)}
+  .counter-card.ifd .card-label-cat{color:var(--ifd)}
+  .card-count{font-family:'Syne',sans-serif;font-weight:800;font-size:48px;line-height:1;letter-spacing:-2px}
+  .counter-card.func .card-count{color:var(--func)}
+  .counter-card.cli .card-count{color:var(--cli)}
+  .counter-card.ifd .card-count{color:var(--ifd)}
+  .bike-badges{display:flex;gap:3px;margin-top:1px}
+  .bike-badge{font-size:9px;font-weight:700;padding:2px 5px;border-radius:20px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:var(--muted)}
+  .bike-badge.elet{color:var(--elet);border-color:rgba(188,140,255,0.3);background:rgba(188,140,255,0.08)}
+  .add-btn{width:100%;border:none;border-radius:12px;padding:14px 8px;font-family:'Syne',sans-serif;font-weight:800;font-size:15px;cursor:pointer;transition:all 0.12s;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}
+  .add-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,0.07) 0%,transparent 100%);pointer-events:none}
+  .add-btn.func{background:linear-gradient(135deg,#2ea043,#1a7f37);color:#fff;box-shadow:0 4px 20px rgba(63,185,80,0.3)}
+  .add-btn.cli{background:linear-gradient(135deg,#388bfd,#1f6feb);color:#fff;box-shadow:0 4px 20px rgba(88,166,255,0.3)}
+  .add-btn.ifd{background:linear-gradient(135deg,#ea1d2c,#b71c1c);color:#fff;box-shadow:0 4px 20px rgba(234,29,44,0.3)}
+  .add-btn:active{transform:scale(0.96);box-shadow:none}
+  @keyframes flashCard{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+  .counter-card.flash{animation:flashCard 0.25s ease}
+  .total-bar{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:16px}
+  .total-left{display:flex;flex-direction:column;gap:2px;min-width:80px}
+  .total-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .total-num{font-family:'Syne',sans-serif;font-weight:800;font-size:40px;color:var(--total);line-height:1;letter-spacing:-1px}
+  .total-sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .total-sub b{color:var(--text)}
+  .prop-bar-wrap{flex:1;display:flex;flex-direction:column;gap:7px}
+  .prop-row{display:flex;align-items:center;gap:8px}
+  .prop-lbl{font-size:10px;font-weight:600;width:68px;color:var(--muted)}
+  .prop-track{flex:1;height:7px;background:var(--surface2);border-radius:99px;overflow:hidden}
+  .prop-fill{height:100%;border-radius:99px;transition:width 0.4s cubic-bezier(0.22,1,0.36,1)}
+  .prop-fill.func{background:var(--func)}.prop-fill.cli{background:var(--cli)}.prop-fill.ifd{background:var(--ifd)}
+  .prop-pct{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;width:34px;text-align:right}
+  .prop-pct.func{color:var(--func)}.prop-pct.cli{color:var(--cli)}.prop-pct.ifd{color:var(--ifd)}
+  .turnos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .turno-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+  .turno-icon{font-size:20px;margin-bottom:4px}
+  .turno-nome{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px}
+  .turno-hora{font-size:10px;color:var(--muted);margin-bottom:6px}
+  .turno-num{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--text);line-height:1}
+  .turno-box.ativo{border-color:var(--total);background:rgba(227,179,65,0.07)}
+  .turno-box.ativo .turno-nome{color:var(--total)}
+  .turno-sub{font-size:10px;color:var(--muted);margin-top:3px}
+  .grafico-wrap{display:flex;align-items:flex-end;gap:3px;height:60px;padding-top:4px}
+  .bar-hora{flex:1;border-radius:4px 4px 0 0;min-height:2px;transition:height 0.3s ease}
+  .bar-hora.manha{background:rgba(227,179,65,0.5)}
+  .bar-hora.tarde{background:rgba(88,166,255,0.5)}
+  .bar-hora.noite{background:rgba(188,140,255,0.5)}
+  .bar-hora.ativa{filter:brightness(1.5)}
+  .grafico-labels{display:flex;gap:3px;margin-top:4px}
+  .grafico-labels span{flex:1;text-align:center;font-size:8px;color:var(--muted)}
+  .footer-bar{position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(13,17,23,0.97);backdrop-filter:blur(8px);border-top:1px solid var(--border)}
+  .footer-inner{max-width:700px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .undo-btn{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 14px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;transition:all 0.15s}
+  .undo-btn:disabled{opacity:0.3;cursor:default}
+  .hora-pill{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 14px;letter-spacing:1px}
+  .reset-btn{background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.2);border-radius:10px;padding:9px 14px;font-size:12px;font-weight:600;color:#f85149;cursor:pointer}
+  .relatorio-btn{width:100%;background:linear-gradient(135deg,#e3b341,#b8860b);border:none;border-radius:14px;padding:16px;font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:#000;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:10px}
+  .relatorio-btn:active{transform:scale(0.97);opacity:0.9}
+  /* Modal reset */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
+  .modal-overlay.show{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px 24px;width:100%;max-width:340px;animation:popIn 0.2s cubic-bezier(0.175,0.885,0.32,1.275) both}
+  @keyframes popIn{from{opacity:0;transform:scale(0.88)}to{opacity:1;transform:scale(1)}}
+  .modal-icon{font-size:40px;text-align:center;margin-bottom:12px}
+  .modal-title{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;text-align:center;margin-bottom:8px}
+  .modal-text{font-size:13px;color:var(--muted);text-align:center;line-height:1.6;margin-bottom:20px}
+  .modal-text b{color:var(--text)}
+  .modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modal-cancel{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:13px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer}
+  .modal-confirm{background:#f85149;border:none;border-radius:10px;padding:13px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;font-family:'Syne',sans-serif}
+  /* Mini modal tipo de bike */
+  .bike-modal{position:fixed;inset:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);z-index:150;display:none;align-items:flex-end;justify-content:center;padding:0 0 90px}
+  .bike-modal.show{display:flex}
+  .bike-sheet{background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 20px 20px;padding:20px 20px 16px;width:100%;max-width:400px;animation:slideUp 0.22s cubic-bezier(0.22,1,0.36,1) both}
+  @keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+  .bike-sheet-title{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;text-align:center;margin-bottom:4px}
+  .bike-sheet-sub{font-size:12px;color:var(--muted);text-align:center;margin-bottom:16px}
+  .bike-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .bike-choice{border:none;border-radius:14px;padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:all 0.12s;position:relative;overflow:hidden}
+  .bike-choice::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,0.08) 0%,transparent 100%);pointer-events:none}
+  .bike-choice.norm{background:var(--surface2);border:1.5px solid var(--border)}
+  .bike-choice.elet{background:rgba(188,140,255,0.12);border:1.5px solid rgba(188,140,255,0.35)}
+  .bike-choice:active{transform:scale(0.95)}
+  .bike-choice-icon{font-size:32px;line-height:1}
+  .bike-choice-lbl{font-family:'Syne',sans-serif;font-weight:800;font-size:14px}
+  .bike-choice.norm .bike-choice-lbl{color:var(--text)}
+  .bike-choice.elet .bike-choice-lbl{color:var(--elet)}
+  .bike-choice-sub{font-size:11px;color:var(--muted)}
+  .bike-cancel{width:100%;margin-top:10px;background:none;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 18px;font-size:13px;font-weight:600;opacity:0;transition:all 0.25s ease;pointer-events:none;z-index:999;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .install-banner{position:fixed;top:0;left:0;right:0;z-index:200;background:linear-gradient(135deg,#1a7f37,#2ea043);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 20px rgba(63,185,80,0.4);transform:translateY(-100%);transition:transform 0.3s ease}
+  .install-banner.show{transform:translateY(0)}
+  .install-banner-text{font-size:13px;font-weight:600;color:#fff;line-height:1.4}
+  .install-banner-text b{display:block;font-family:'Syne',sans-serif;font-size:14px}
+  .install-banner-btns{display:flex;gap:8px;flex-shrink:0}
+  .install-yes{background:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;color:#1a7f37;cursor:pointer;font-family:'Syne',sans-serif}
+  .install-no{background:rgba(255,255,255,0.2);border:none;border-radius:8px;padding:8px 10px;font-size:13px;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="install-banner" id="installBanner">
+  <div class="install-banner-text"><b>📲 Instalar App</b>Adicione à tela inicial para usar offline</div>
+  <div class="install-banner-btns">
+    <button class="install-yes" id="installYes">Instalar</button>
+    <button class="install-no" id="installNo">✕</button>
+  </div>
+</div>
+
+<div class="app">
+  <header>
+    <div class="header-left">
+      <div class="header-icon">🚲</div>
+      <div class="header-title">Bicicle<span>tário SV</span></div>
+    </div>
+    <div class="header-date"><span id="diaSemana">—</span><b id="dataHoje">—</b></div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('contar',this)">🚲 Contar</button>
+    <button class="tab" onclick="showTab('turnos',this)">⏱ Turnos</button>
+    <button class="tab" onclick="showTab('relatorio',this)">📄 Relatório</button>
+  </div>
+
+  <!-- ABA CONTAR -->
+  <div class="page active" id="tab-contar">
+    <div class="card" style="padding:14px">
+      <div class="counters">
+        <div class="counter-card func" id="cardFunc">
+          <div class="card-icon">👷</div>
+          <div class="card-label-cat">Func.</div>
+          <div class="card-count" id="numFunc">0</div>
+          <div class="bike-badges">
+            <span class="bike-badge norm" id="badgeFuncNorm">🚲 0</span>
+            <span class="bike-badge elet" id="badgeFuncElet">⚡ 0</span>
+          </div>
+        </div>
+        <div class="counter-card cli" id="cardCli">
+          <div class="card-icon">🧑</div>
+          <div class="card-label-cat">Clientes</div>
+          <div class="card-count" id="numCli">0</div>
+          <div class="bike-badges">
+            <span class="bike-badge norm" id="badgeCliNorm">🚲 0</span>
+            <span class="bike-badge elet" id="badgeCliElet">⚡ 0</span>
+          </div>
+        </div>
+        <div class="counter-card ifd" id="cardIfd">
+          <div class="card-icon">🛵</div>
+          <div class="card-label-cat">iFood</div>
+          <div class="card-count" id="numIfd">0</div>
+          <div class="bike-badges">
+            <span class="bike-badge norm" id="badgeIfdNorm">🚲 0</span>
+            <span class="bike-badge elet" id="badgeIfdElet">⚡ 0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px">
+      <div class="counters">
+        <button class="add-btn func" onclick="abrirBikeModal('func')">+ Funcionário</button>
+        <button class="add-btn cli"  onclick="abrirBikeModal('cli')">+ Cliente</button>
+        <button class="add-btn ifd"  onclick="abrirBikeModal('ifd')">+ iFood</button>
+      </div>
+    </div>
+
+    <div class="total-bar">
+      <div class="total-left">
+        <div class="total-label">Total do dia</div>
+        <div class="total-num" id="totalNum">0</div>
+        <div class="total-sub"><b id="totalFunc">0</b> func · <b id="totalCli">0</b> cli · <b id="totalIfd">0</b> iFood</div>
+        <div class="total-sub" style="margin-top:4px">⚡ <b id="totalElet" style="color:var(--elet)">0</b> elét. · 🚲 <b id="totalNorm">0</b> norm.</div>
+      </div>
+      <div class="prop-bar-wrap">
+        <div class="prop-row"><span class="prop-lbl">👷 Func.</span><div class="prop-track"><div class="prop-fill func" id="barFunc" style="width:0%"></div></div><span class="prop-pct func" id="pctFunc">—</span></div>
+        <div class="prop-row"><span class="prop-lbl">🧑 Clientes</span><div class="prop-track"><div class="prop-fill cli" id="barCli" style="width:0%"></div></div><span class="prop-pct cli" id="pctCli">—</span></div>
+        <div class="prop-row"><span class="prop-lbl">🛵 iFood</span><div class="prop-track"><div class="prop-fill ifd" id="barIfd" style="width:0%"></div></div><span class="prop-pct ifd" id="pctIfd">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA TURNOS -->
+  <div class="page" id="tab-turnos">
+    <div class="card">
+      <div class="card-label">Turno Atual</div>
+      <div class="turnos-grid">
+        <div class="turno-box" id="turnoManha"><div class="turno-icon">🌅</div><div class="turno-nome">Manhã</div><div class="turno-hora">06h – 12h</div><div class="turno-num" id="numManha">0</div><div class="turno-sub" id="subManha">—</div></div>
+        <div class="turno-box" id="turnoTarde"><div class="turno-icon">☀️</div><div class="turno-nome">Tarde</div><div class="turno-hora">12h – 18h</div><div class="turno-num" id="numTarde">0</div><div class="turno-sub" id="subTarde">—</div></div>
+        <div class="turno-box" id="turnoNoite"><div class="turno-icon">🌙</div><div class="turno-nome">Noite</div><div class="turno-hora">18h – 00h</div><div class="turno-num" id="numNoite">0</div><div class="turno-sub" id="subNoite">—</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">Volume por Hora</div>
+      <div class="grafico-wrap" id="graficoHoras"></div>
+      <div class="grafico-labels" id="graficoLabels"></div>
+      <div style="display:flex;gap:16px;margin-top:10px;font-size:11px;font-weight:600;color:var(--muted)">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(227,179,65,0.6);margin-right:4px"></span>Manhã</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(88,166,255,0.6);margin-right:4px"></span>Tarde</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(188,140,255,0.6);margin-right:4px"></span>Noite</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">Horário de Pico</div>
+      <div id="picoInfo" style="font-size:14px;color:var(--muted);padding:6px 0">Nenhum registro ainda</div>
+    </div>
+  </div>
+
+  <!-- ABA RELATÓRIO -->
+  <div class="page" id="tab-relatorio">
+    <div class="card">
+      <div class="card-label">Gerar Relatório do Dia</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:16px">
+        O PDF vai conter:<br>
+        • <b style="color:var(--text)">Total por categoria</b> com subtotal elétrica/normal<br>
+        • <b style="color:var(--text)">Resumo geral</b> elétrica vs normal<br>
+        • <b style="color:var(--text)">Volume por turno</b> (manhã / tarde / noite)<br>
+        • <b style="color:var(--text)">Tabela hora a hora</b> das 6h às 23h
+      </div>
+      <button class="relatorio-btn" onclick="gerarPDF()">📄 Gerar e Baixar PDF</button>
+    </div>
+    <div class="card">
+      <div class="card-label">Prévia do Resumo</div>
+      <div id="previaResumo"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer-bar">
+  <div class="footer-inner">
+    <button class="undo-btn" id="undoBtn" onclick="desfazer()" disabled>↩ Desfazer</button>
+    <div class="hora-pill" id="relogioHora">--:--</div>
+    <button class="reset-btn" onclick="abrirModal()">🔄 Zerar dia</button>
+  </div>
+</div>
+
+<!-- MODAL RESET -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-icon">🔄</div>
+    <div class="modal-title">Zerar contagem?</div>
+    <div class="modal-text">Apaga todos os dados de hoje.<br>Total atual: <b id="modalTotal">0 pessoas</b></div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="fecharModal()">Cancelar</button>
+      <button class="modal-confirm" onclick="resetar()">Zerar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MINI MODAL TIPO DE BIKE (bottom sheet) -->
+<div class="bike-modal" id="bikeModal" onclick="fecharBikeModal(event)">
+  <div class="bike-sheet">
+    <div class="bike-sheet-title" id="bikeSheetTitle">Tipo de bike?</div>
+    <div class="bike-sheet-sub" id="bikeSheetSub">Selecione o tipo de bicicleta</div>
+    <div class="bike-choices">
+      <button class="bike-choice norm" onclick="confirmarBike('norm')">
+        <span class="bike-choice-icon">🚲</span>
+        <span class="bike-choice-lbl">Normal</span>
+        <span class="bike-choice-sub">Bike comum</span>
+      </button>
+      <button class="bike-choice elet" onclick="confirmarBike('elet')">
+        <span class="bike-choice-icon">⚡</span>
+        <span class="bike-choice-lbl">Elétrica</span>
+        <span class="bike-choice-sub">E-bike</span>
+      </button>
+    </div>
+    <button class="bike-cancel" onclick="fecharBikeModal()">Cancelar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── PWA ──────────────────────────────────────────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  document.getElementById('installBanner').classList.add('show');
+});
+document.getElementById('installYes').addEventListener('click',()=>{
+  document.getElementById('installBanner').classList.remove('show');
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;}
+});
+document.getElementById('installNo').addEventListener('click',()=>{
+  document.getElementById('installBanner').classList.remove('show');
+});
+window.addEventListener('appinstalled',()=>mostrarToast('✅ App instalado com sucesso!'));
+
+// ── Dados ─────────────────────────────────────────────────────────
+let contadores={func:{norm:0,elet:0},cli:{norm:0,elet:0},ifd:{norm:0,elet:0}};
+let porHora={};
+let ultimaAcao=null;
+let tipoAtivo=null; // categoria aguardando escolha de bike
+const diaKey=new Date().toDateString();
+
+function totalCat(c){return c.norm+c.elet}
+function totalGeral(){return totalCat(contadores.func)+totalCat(contadores.cli)+totalCat(contadores.ifd)}
+function totalElet(){return contadores.func.elet+contadores.cli.elet+contadores.ifd.elet}
+function totalNorm(){return contadores.func.norm+contadores.cli.norm+contadores.ifd.norm}
+
+if(localStorage.getItem('bici_dia')!==diaKey){
+  limparStorage();
+} else {
+  const c=JSON.parse(localStorage.getItem('bici_cont')||'null');
+  if(c&&typeof c.func==='object'&&'norm' in c.func) contadores=c;
+  porHora=JSON.parse(localStorage.getItem('bici_horas')||'{}');
+}
+
+function salvarStorage(){
+  localStorage.setItem('bici_dia',diaKey);
+  localStorage.setItem('bici_cont',JSON.stringify(contadores));
+  localStorage.setItem('bici_horas',JSON.stringify(porHora));
+}
+function limparStorage(){
+  contadores={func:{norm:0,elet:0},cli:{norm:0,elet:0},ifd:{norm:0,elet:0}};
+  porHora={};
+  localStorage.setItem('bici_dia',diaKey);
+  localStorage.setItem('bici_cont',JSON.stringify(contadores));
+  localStorage.setItem('bici_horas',JSON.stringify(porHora));
+}
+
+atualizar(); atualizarDataHora(); setInterval(atualizarDataHora,1000);
+
+function showTab(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+  if(id==='turnos')    renderTurnos();
+  if(id==='relatorio') renderPrevia();
+}
+
+// ── Mini modal de bike ────────────────────────────────────────────
+const nomesCat={func:'Funcionário',cli:'Cliente',ifd:'iFood'};
+const iconesCat={func:'👷',cli:'🧑',ifd:'🛵'};
+
+function abrirBikeModal(tipo){
+  tipoAtivo=tipo;
+  document.getElementById('bikeSheetTitle').textContent=`${iconesCat[tipo]} ${nomesCat[tipo]}`;
+  document.getElementById('bikeSheetSub').textContent='Qual o tipo de bicicleta?';
+  document.getElementById('bikeModal').classList.add('show');
+}
+
+function fecharBikeModal(e){
+  if(e && e.target!==document.getElementById('bikeModal')) return;
+  document.getElementById('bikeModal').classList.remove('show');
+  tipoAtivo=null;
+}
+
+function confirmarBike(bike){
+  document.getElementById('bikeModal').classList.remove('show');
+  if(!tipoAtivo) return;
+  adicionar(tipoAtivo, bike);
+  tipoAtivo=null;
+}
+
+function adicionar(tipo, bike){
+  contadores[tipo][bike]++;
+  const h=new Date().getHours();
+  if(!porHora[h]) porHora[h]={func:{norm:0,elet:0},cli:{norm:0,elet:0},ifd:{norm:0,elet:0}};
+  if(typeof porHora[h][tipo]!=='object') porHora[h][tipo]={norm:porHora[h][tipo]||0,elet:0};
+  porHora[h][tipo][bike]++;
+  ultimaAcao={tipo,bike,hora:h};
+  document.getElementById('undoBtn').disabled=false;
+  salvarStorage(); flashCard(tipo); atualizar();
+  const bNome=bike==='elet'?'⚡ Elétrica':'🚲 Normal';
+  mostrarToast(`${bNome} · ${nomesCat[tipo]} registrado`);
+}
+
+function desfazer(){
+  if(!ultimaAcao) return;
+  const {tipo,bike,hora}=ultimaAcao;
+  if(contadores[tipo][bike]>0){
+    contadores[tipo][bike]--;
+    if(porHora[hora]&&porHora[hora][tipo]&&porHora[hora][tipo][bike]>0)
+      porHora[hora][tipo][bike]--;
+  }
+  ultimaAcao=null;
+  document.getElementById('undoBtn').disabled=true;
+  salvarStorage(); atualizar(); mostrarToast('↩ Último registro desfeito');
+}
+
+function resetar(){
+  limparStorage(); ultimaAcao=null;
+  document.getElementById('undoBtn').disabled=true;
+  fecharModal(); atualizar(); mostrarToast('🔄 Contagem zerada');
+}
+
+function atualizar(){
+  const f=totalCat(contadores.func);
+  const c=totalCat(contadores.cli);
+  const i=totalCat(contadores.ifd);
+  const total=f+c+i;
+  document.getElementById('numFunc').textContent=f;
+  document.getElementById('numCli').textContent=c;
+  document.getElementById('numIfd').textContent=i;
+  document.getElementById('totalNum').textContent=total;
+  document.getElementById('totalFunc').textContent=f;
+  document.getElementById('totalCli').textContent=c;
+  document.getElementById('totalIfd').textContent=i;
+  document.getElementById('totalElet').textContent=totalElet();
+  document.getElementById('totalNorm').textContent=totalNorm();
+  document.getElementById('modalTotal').textContent=total+(total===1?' pessoa':' pessoas');
+  ['func','cli','ifd'].forEach(t=>{
+    const T=t.charAt(0).toUpperCase()+t.slice(1);
+    document.getElementById('badge'+T+'Norm').textContent='🚲 '+contadores[t].norm;
+    document.getElementById('badge'+T+'Elet').textContent='⚡ '+contadores[t].elet;
+  });
+  const pF=total>0?Math.round(f/total*100):0;
+  const pC=total>0?Math.round(c/total*100):0;
+  const pI=total>0?Math.round(i/total*100):0;
+  document.getElementById('barFunc').style.width=pF+'%';
+  document.getElementById('barCli').style.width=pC+'%';
+  document.getElementById('barIfd').style.width=pI+'%';
+  document.getElementById('pctFunc').textContent=total>0?pF+'%':'—';
+  document.getElementById('pctCli').textContent=total>0?pC+'%':'—';
+  document.getElementById('pctIfd').textContent=total>0?pI+'%':'—';
+}
+
+function getTurno(h){
+  if(h>=6&&h<12)  return 'manha';
+  if(h>=12&&h<18) return 'tarde';
+  if(h>=18&&h<24) return 'noite';
+  return null;
+}
+function totHora(v){
+  if(!v) return 0;
+  return ['func','cli','ifd'].reduce((s,t)=>s+(typeof v[t]==='object'?v[t].norm+v[t].elet:v[t]||0),0);
+}
+function calcTurnos(){
+  const mk=()=>({func:{norm:0,elet:0},cli:{norm:0,elet:0},ifd:{norm:0,elet:0}});
+  const t={manha:mk(),tarde:mk(),noite:mk()};
+  for(const [h,v] of Object.entries(porHora)){
+    const turno=getTurno(parseInt(h)); if(!turno) continue;
+    ['func','cli','ifd'].forEach(cat=>{
+      if(typeof v[cat]==='object'){t[turno][cat].norm+=v[cat].norm||0;t[turno][cat].elet+=v[cat].elet||0;}
+      else if(typeof v[cat]==='number') t[turno][cat].norm+=v[cat];
+    });
+  }
+  return t;
+}
+function totT(t){return ['func','cli','ifd'].reduce((s,k)=>s+t[k].norm+t[k].elet,0)}
+
+function renderTurnos(){
+  const t=calcTurnos();
+  const ha=new Date().getHours(), ta=getTurno(ha);
+  [{k:'manha',id:'Manha'},{k:'tarde',id:'Tarde'},{k:'noite',id:'Noite'}].forEach(({k,id})=>{
+    const tot=totT(t[k]);
+    const f=t[k].func.norm+t[k].func.elet, c=t[k].cli.norm+t[k].cli.elet, i=t[k].ifd.norm+t[k].ifd.elet;
+    document.getElementById('num'+id).textContent=tot;
+    document.getElementById('sub'+id).textContent=`${f} func · ${c} cli · ${i} iFood`;
+    document.getElementById('turno'+id).className='turno-box'+(ta===k?' ativo':'');
+  });
+  renderGrafico(); renderPico();
+}
+function renderGrafico(){
+  const horas=Array.from({length:18},(_,i)=>i+6);
+  const maxV=Math.max(1,...horas.map(h=>totHora(porHora[h])));
+  const ha=new Date().getHours();
+  document.getElementById('graficoHoras').innerHTML=horas.map(h=>{
+    const tot=totHora(porHora[h]);
+    const pct=Math.round(tot/maxV*100);
+    const turno=getTurno(h)||'noite';
+    return `<div class="bar-hora ${turno}${h===ha?' ativa':''}" style="height:${Math.max(pct,2)}%"></div>`;
+  }).join('');
+  document.getElementById('graficoLabels').innerHTML=horas.map(h=>`<span>${h%2===0?h+'h':''}</span>`).join('');
+}
+function renderPico(){
+  let pH=-1,pV=0;
+  for(const [h,v] of Object.entries(porHora)){const tot=totHora(v);if(tot>pV){pV=tot;pH=parseInt(h)}}
+  const el=document.getElementById('picoInfo');
+  if(pV===0){el.textContent='Nenhum registro ainda';return}
+  const nm={manha:'Manhã 🌅',tarde:'Tarde ☀️',noite:'Noite 🌙'};
+  el.innerHTML=`<span style="font-size:16px;font-weight:700;color:var(--total)">${pH}h – ${pH+1}h</span> <span style="font-size:13px;color:var(--muted)">· ${pV} pessoa${pV>1?'s':''} · ${nm[getTurno(pH)]||''}</span>`;
+}
+
+function renderPrevia(){
+  const f=totalCat(contadores.func), c=totalCat(contadores.cli), i=totalCat(contadores.ifd);
+  const total=f+c+i;
+  const t=calcTurnos();
+  const linhas=[
+    {l:'Total geral',v:total+' pessoas',c:'var(--total)'},
+    {l:'👷 Funcionários',v:`${f} (🚲${contadores.func.norm} ⚡${contadores.func.elet})`,c:'var(--func)'},
+    {l:'🧑 Clientes',v:`${c} (🚲${contadores.cli.norm} ⚡${contadores.cli.elet})`,c:'var(--cli)'},
+    {l:'🛵 iFood',v:`${i} (🚲${contadores.ifd.norm} ⚡${contadores.ifd.elet})`,c:'var(--ifd)'},
+    {l:'⚡ Bikes elétricas',v:totalElet(),c:'var(--elet)'},
+    {l:'🚲 Bikes normais',v:totalNorm(),c:'var(--muted)'},
+    {l:'🌅 Manhã (06–12h)',v:totT(t.manha)+' pessoas',c:'rgba(227,179,65,0.9)'},
+    {l:'☀️ Tarde (12–18h)',v:totT(t.tarde)+' pessoas',c:'rgba(88,166,255,0.9)'},
+    {l:'🌙 Noite (18–00h)',v:totT(t.noite)+' pessoas',c:'rgba(188,140,255,0.9)'},
+  ];
+  document.getElementById('previaResumo').innerHTML=linhas.map(l=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:13px;color:var(--muted)">${l.l}</span>
+      <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:15px;color:${l.c}">${l.v}</span>
+    </div>`).join('');
+}
+
+function gerarPDF(){
+  const f=totalCat(contadores.func), c=totalCat(contadores.cli), i=totalCat(contadores.ifd);
+  const total=f+c+i, elet=totalElet(), norm=totalNorm();
+  const t=calcTurnos();
+  const now=new Date();
+  const dataStr=now.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  const horaStr=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  let pH=-1,pV=0;
+  for(const [h,v] of Object.entries(porHora)){const tot=totHora(v);if(tot>pV){pV=tot;pH=parseInt(h)}}
+  const picoStr=pV>0?`⚡ Horário de pico: ${pH}h – ${pH+1}h com ${pV} pessoa${pV>1?'s':''}`:'Nenhum pico identificado';
+  const horas=Array.from({length:18},(_,i)=>i+6);
+  const maxV=Math.max(1,...horas.map(h=>totHora(porHora[h])));
+  const pctElet=total>0?Math.round(elet/total*100):0;
+  const pctNorm=total>0?Math.round(norm/total*100):0;
+
+  const rows=horas.map(h=>{
+    const v=porHora[h]||{func:{norm:0,elet:0},cli:{norm:0,elet:0},ifd:{norm:0,elet:0}};
+    const fv=typeof v.func==='object'?v.func:{norm:v.func||0,elet:0};
+    const cv=typeof v.cli==='object'?v.cli:{norm:v.cli||0,elet:0};
+    const iv=typeof v.ifd==='object'?v.ifd:{norm:v.ifd||0,elet:0};
+    const tot=(fv.norm+fv.elet)+(cv.norm+cv.elet)+(iv.norm+iv.elet);
+    const eletH=fv.elet+cv.elet+iv.elet;
+    const tn=getTurno(h);
+    const tl=tn==='manha'?'Manhã':tn==='tarde'?'Tarde':'Noite';
+    const cor=tn==='manha'?'#b8860b':tn==='tarde'?'#1f6feb':'#7b5ea7';
+    const bw=Math.round(tot/maxV*80);
+    const bg=h%2===0?'#fafafa':'#fff';
+    return `<tr style="background:${bg}">
+      <td style="padding:7px 8px;border:1px solid #ddd"><b>${h}h–${h+1}h</b></td>
+      <td style="padding:7px 8px;border:1px solid #ddd;color:${cor};font-weight:700">${tl}</td>
+      <td style="padding:7px 8px;border:1px solid #ddd;text-align:center">${fv.norm+fv.elet}<br><span style="font-size:10px;color:#999">🚲${fv.norm} ⚡${fv.elet}</span></td>
+      <td style="padding:7px 8px;border:1px solid #ddd;text-align:center">${cv.norm+cv.elet}<br><span style="font-size:10px;color:#999">🚲${cv.norm} ⚡${cv.elet}</span></td>
+      <td style="padding:7px 8px;border:1px solid #ddd;text-align:center">${iv.norm+iv.elet}<br><span style="font-size:10px;color:#999">🚲${iv.norm} ⚡${iv.elet}</span></td>
+      <td style="padding:7px 8px;border:1px solid #ddd;text-align:center;font-weight:700">${tot}</td>
+      <td style="padding:7px 8px;border:1px solid #ddd;text-align:center;color:#7b5ea7;font-weight:700">${eletH>0?'⚡'+eletH:'—'}</td>
+      <td style="padding:7px 8px;border:1px solid #ddd"><div style="height:8px;border-radius:4px;width:${bw}px;min-width:${tot>0?4:0}px;background:${cor}"></div></td>
+    </tr>`;
+  }).join('');
+
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
+<title>Bicicletário SV – Relatório ${dataStr}</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;color:#111;background:#fff;padding:28px;max-width:750px;margin:0 auto}
+.header{display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:14px;border-bottom:3px solid #111;margin-bottom:24px}
+.logo{font-size:24px;font-weight:900}.sub{font-size:12px;color:#777;margin-top:4px}
+.meta{text-align:right;font-size:12px;color:#555}.meta b{display:block;font-size:14px;color:#111;margin-bottom:2px}
+.section{margin-bottom:24px}
+.section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#555;margin-bottom:12px;padding-bottom:4px;border-bottom:1px solid #ddd}
+.totais{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.box{border:2px solid #eee;border-radius:10px;padding:14px 10px;text-align:center}
+.box-num{font-size:32px;font-weight:900;line-height:1}
+.box-sub{font-size:10px;color:#888;margin-top:4px}
+.box-lbl{font-size:10px;font-weight:600;text-transform:uppercase;color:#777;margin-top:4px}
+.box.total .box-num{color:#b8860b}.box.func .box-num{color:#1a7f37}.box.cli .box-num{color:#1f6feb}.box.ifd .box-num{color:#b71c1c}
+.bike-resumo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bike-box{border:2px solid #eee;border-radius:10px;padding:16px;display:flex;align-items:center;gap:14px}
+.bike-box.elet{border-color:#d4b8ff;background:#faf5ff}
+.bike-num{font-size:36px;font-weight:900}
+.bike-box.elet .bike-num{color:#7b5ea7}
+.bike-info b{display:block;font-size:14px;color:#111;margin-bottom:2px}
+.bike-info span{font-size:12px;color:#777}
+.turnos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.turno{border:1px solid #eee;border-radius:10px;padding:14px;text-align:center}
+.turno-icon{font-size:20px;margin-bottom:4px}.turno-nome{font-size:11px;font-weight:700;text-transform:uppercase;color:#555}
+.turno-hora{font-size:10px;color:#888;margin-bottom:8px}.turno-num{font-size:28px;font-weight:900;color:#111;line-height:1}
+.turno-det{font-size:10px;color:#777;margin-top:4px}
+.pico{background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:10px 14px;font-size:12px;font-weight:600;color:#856404;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{background:#f4f4f4;padding:7px 8px;text-align:left;font-weight:700;border:1px solid #ddd;font-size:10px;text-transform:uppercase;letter-spacing:0.5px}
+.footer{margin-top:28px;padding-top:10px;border-top:1px solid #ddd;font-size:11px;color:#aaa;text-align:center}
+@media print{body{padding:0}}@page{margin:1.5cm;size:A4}
+</style></head><body>
+<div class="header">
+  <div><div class="logo">🚲 Bicicletário SV</div><div class="sub">Relatório Diário de Acessos</div></div>
+  <div class="meta"><b>${dataStr}</b>Gerado às ${horaStr}</div>
+</div>
+<div class="section">
+  <div class="section-title">Totais por Categoria</div>
+  <div class="totais">
+    <div class="box total"><div class="box-num">${total}</div><div class="box-lbl">Total Geral</div></div>
+    <div class="box func"><div class="box-num">${f}</div><div class="box-sub">🚲${contadores.func.norm} ⚡${contadores.func.elet}</div><div class="box-lbl">👷 Funcionários</div></div>
+    <div class="box cli"><div class="box-num">${c}</div><div class="box-sub">🚲${contadores.cli.norm} ⚡${contadores.cli.elet}</div><div class="box-lbl">🧑 Clientes</div></div>
+    <div class="box ifd"><div class="box-num">${i}</div><div class="box-sub">🚲${contadores.ifd.norm} ⚡${contadores.ifd.elet}</div><div class="box-lbl">🛵 iFood</div></div>
+  </div>
+</div>
+<div class="section">
+  <div class="section-title">Resumo — Tipo de Bike</div>
+  <div class="bike-resumo">
+    <div class="bike-box elet"><div class="bike-num">⚡${elet}</div><div class="bike-info"><b>Bikes Elétricas</b><span>${pctElet}% do total</span></div></div>
+    <div class="bike-box"><div class="bike-num">🚲${norm}</div><div class="bike-info"><b>Bikes Normais</b><span>${pctNorm}% do total</span></div></div>
+  </div>
+</div>
+<div class="section">
+  <div class="section-title">Volume por Turno</div>
+  <div class="turnos">
+    <div class="turno"><div class="turno-icon">🌅</div><div class="turno-nome">Manhã</div><div class="turno-hora">06h–12h</div><div class="turno-num">${totT(t.manha)}</div><div class="turno-det">${t.manha.func.norm+t.manha.func.elet} func · ${t.manha.cli.norm+t.manha.cli.elet} cli · ${t.manha.ifd.norm+t.manha.ifd.elet} iFood</div></div>
+    <div class="turno"><div class="turno-icon">☀️</div><div class="turno-nome">Tarde</div><div class="turno-hora">12h–18h</div><div class="turno-num">${totT(t.tarde)}</div><div class="turno-det">${t.tarde.func.norm+t.tarde.func.elet} func · ${t.tarde.cli.norm+t.tarde.cli.elet} cli · ${t.tarde.ifd.norm+t.tarde.ifd.elet} iFood</div></div>
+    <div class="turno"><div class="turno-icon">🌙</div><div class="turno-nome">Noite</div><div class="turno-hora">18h–00h</div><div class="turno-num">${totT(t.noite)}</div><div class="turno-det">${t.noite.func.norm+t.noite.func.elet} func · ${t.noite.cli.norm+t.noite.cli.elet} cli · ${t.noite.ifd.norm+t.noite.ifd.elet} iFood</div></div>
+  </div>
+  <div class="pico">${picoStr}</div>
+</div>
+<div class="section">
+  <div class="section-title">Detalhamento Hora a Hora</div>
+  <table><thead><tr><th>Horário</th><th>Turno</th><th>Func.</th><th>Clientes</th><th>iFood</th><th>Total</th><th>⚡ Elét.</th><th>Volume</th></tr></thead>
+  <tbody>${rows}</tbody></table>
+</div>
+<div class="footer">Bicicletário SV · Relatório gerado em ${dataStr} às ${horaStr}</div>
+</body></html>`;
+
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`bicicletario-sv-${now.toLocaleDateString('pt-BR').replace(/\//g,'-')}.html`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  mostrarToast('📄 Arquivo baixado! Abra e imprima como PDF');
+}
+
+function atualizarDataHora(){
+  const now=new Date();
+  const dias=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  const meses=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  document.getElementById('diaSemana').textContent=dias[now.getDay()];
+  document.getElementById('dataHoje').textContent=`${now.getDate()} ${meses[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('relogioHora').textContent=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+function flashCard(tipo){
+  const ids={func:'cardFunc',cli:'cardCli',ifd:'cardIfd'};
+  const c=document.getElementById(ids[tipo]);
+  c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+  setTimeout(()=>c.classList.remove('flash'),300);
+}
+function abrirModal(){document.getElementById('modalOverlay').classList.add('show')}
+function fecharModal(){document.getElementById('modalOverlay').classList.remove('show')}
+document.getElementById('modalOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)fecharModal()});
+function mostrarToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2400);
+}
+</script>
+</body>
+</html>
