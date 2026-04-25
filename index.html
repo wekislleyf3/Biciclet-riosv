@@ -550,15 +550,119 @@ function gerarPDF(){
   const now=new Date();
   const dataStr=now.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
   const horaStr=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const nomeArq=`bicicletario-sv-${now.toLocaleDateString('pt-BR').replace(/\//g,'-')}.pdf`;
+
   let pH=-1,pV=0;
   for(const [h,v] of Object.entries(porHora)){const tot=totHora(v);if(tot>pV){pV=tot;pH=parseInt(h)}}
-  const picoStr=pV>0?`⚡ Horário de pico: ${pH}h – ${pH+1}h com ${pV} pessoa${pV>1?'s':''}`:'Nenhum pico identificado';
-  const horas=Array.from({length:18},(_,i)=>i+6);
-  const maxV=Math.max(1,...horas.map(h=>totHora(porHora[h])));
+  const picoStr=pV>0?`Pico: ${pH}h-${pH+1}h com ${pV} pessoa${pV>1?'s':''}`:'Sem pico identificado';
   const pctElet=total>0?Math.round(elet/total*100):0;
   const pctNorm=total>0?Math.round(norm/total*100):0;
 
-  const rows=horas.map(h=>{
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210, mar=14;
+  let y=mar;
+
+  // helpers
+  const hex=(h)=>{const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return[r,g,b]};
+  const setFill=(col)=>doc.setFillColor(...hex(col));
+  const setTxt=(col)=>doc.setTextColor(...hex(col));
+  const setDraw=(col)=>doc.setDrawColor(...hex(col));
+  const bold=(s=10)=>{doc.setFont('helvetica','bold');doc.setFontSize(s)};
+  const normal=(s=9)=>{doc.setFont('helvetica','normal');doc.setFontSize(s)};
+
+  // ── Cabeçalho ──
+  setFill('#1a7f37'); doc.roundedRect(mar,y,W-mar*2,18,3,3,'F');
+  setTxt('#ffffff'); bold(14); doc.text('Bicicletario SV',mar+4,y+7);
+  normal(8); doc.text('Relatorio Diario de Acessos',mar+4,y+13);
+  bold(9); doc.text(dataStr,W-mar,y+7,{align:'right'});
+  normal(8); doc.text(`Gerado as ${horaStr}`,W-mar,y+13,{align:'right'});
+  y+=24;
+
+  // ── Seção: Totais ──
+  setTxt('#555555'); bold(8); doc.text('TOTAIS POR CATEGORIA',mar,y); y+=5;
+  setDraw('#eeeeee');
+  const boxes=[
+    {lbl:'TOTAL GERAL',val:total,sub:'',col:'#b8860b'},
+    {lbl:'FUNCIONARIOS',val:f,sub:`Bik.${contadores.func.norm} Elt.${contadores.func.elet}`,col:'#1a7f37'},
+    {lbl:'CLIENTES',val:c,sub:`Bik.${contadores.cli.norm} Elt.${contadores.cli.elet}`,col:'#1f6feb'},
+    {lbl:'iFOOD',val:i,sub:`Bik.${contadores.ifd.norm} Elt.${contadores.ifd.elet}`,col:'#b71c1c'},
+  ];
+  const bw=(W-mar*2-9)/4;
+  boxes.forEach((b,idx)=>{
+    const bx=mar+idx*(bw+3);
+    setFill('#f9f9f9'); setDraw('#e0e0e0');
+    doc.roundedRect(bx,y,bw,20,2,2,'FD');
+    setTxt(b.col); bold(20); doc.text(String(b.val),bx+bw/2,y+12,{align:'center'});
+    setTxt('#777777'); normal(6.5); doc.text(b.lbl,bx+bw/2,y+17,{align:'center'});
+    if(b.sub){setTxt('#aaaaaa');normal(6);doc.text(b.sub,bx+bw/2,y+20.5,{align:'center'})}
+  });
+  y+=26;
+
+  // ── Seção: Tipo de Bike ──
+  setTxt('#555555'); bold(8); doc.text('RESUMO — TIPO DE BIKE',mar,y); y+=5;
+  const hw=(W-mar*2-4)/2;
+  // Elétrica
+  setFill('#faf5ff'); setDraw('#d4b8ff'); doc.roundedRect(mar,y,hw,14,2,2,'FD');
+  setTxt('#7b5ea7'); bold(16); doc.text(`${elet}`,mar+8,y+9);
+  bold(9); doc.text('Bikes Eletricas',mar+20,y+6);
+  setTxt('#888888'); normal(7.5); doc.text(`${pctElet}% do total`,mar+20,y+11);
+  // Normal
+  setFill('#f9f9f9'); setDraw('#e0e0e0'); doc.roundedRect(mar+hw+4,y,hw,14,2,2,'FD');
+  setTxt('#333333'); bold(16); doc.text(`${norm}`,mar+hw+12,y+9);
+  bold(9); doc.text('Bikes Normais',mar+hw+24,y+6);
+  setTxt('#888888'); normal(7.5); doc.text(`${pctNorm}% do total`,mar+hw+24,y+11);
+  y+=20;
+
+  // ── Seção: Turnos ──
+  setTxt('#555555'); bold(8); doc.text('VOLUME POR TURNO',mar,y); y+=5;
+  const turnosData=[
+    {icon:'Manha',hora:'06h-12h',val:totT(t.manha),det:`${t.manha.func.norm+t.manha.func.elet} func / ${t.manha.cli.norm+t.manha.cli.elet} cli / ${t.manha.ifd.norm+t.manha.ifd.elet} iFood`,col:'#b8860b'},
+    {icon:'Tarde',hora:'12h-18h',val:totT(t.tarde),det:`${t.tarde.func.norm+t.tarde.func.elet} func / ${t.tarde.cli.norm+t.tarde.cli.elet} cli / ${t.tarde.ifd.norm+t.tarde.ifd.elet} iFood`,col:'#1f6feb'},
+    {icon:'Noite',hora:'18h-00h',val:totT(t.noite),det:`${t.noite.func.norm+t.noite.func.elet} func / ${t.noite.cli.norm+t.noite.cli.elet} cli / ${t.noite.ifd.norm+t.noite.ifd.elet} iFood`,col:'#7b5ea7'},
+  ];
+  const tw=(W-mar*2-6)/3;
+  turnosData.forEach((t,idx)=>{
+    const tx=mar+idx*(tw+3);
+    setFill('#f9f9f9'); setDraw('#e0e0e0'); doc.roundedRect(tx,y,tw,20,2,2,'FD');
+    setTxt(t.col); bold(8); doc.text(t.icon,tx+tw/2,y+5,{align:'center'});
+    normal(7); doc.text(t.hora,tx+tw/2,y+9,{align:'center'});
+    bold(16); doc.text(String(t.val),tx+tw/2,y+16,{align:'center'});
+    setTxt('#888888'); normal(6); doc.text(t.det,tx+tw/2,y+20,{align:'center'});
+  });
+  y+=26;
+
+  // Pico
+  setFill('#fff8e1'); setDraw('#ffc107');
+  doc.roundedRect(mar,y,W-mar*2,8,2,2,'FD');
+  setTxt('#856404'); bold(8); doc.text(picoStr,mar+4,y+5);
+  y+=14;
+
+  // ── Seção: Tabela hora a hora ──
+  setTxt('#555555'); bold(8); doc.text('DETALHAMENTO HORA A HORA',mar,y); y+=4;
+
+  const horas=Array.from({length:18},(_,x)=>x+6);
+  const maxV=Math.max(1,...horas.map(h=>totHora(porHora[h])));
+  const cols=[
+    {lbl:'Horario',w:22},{lbl:'Turno',w:18},
+    {lbl:'Func.',w:22},{lbl:'Clientes',w:24},{lbl:'iFood',w:22},
+    {lbl:'Total',w:16},{lbl:'Elet.',w:16},{lbl:'Volume',w:38}
+  ];
+  const tbl_w=W-mar*2;
+
+  // Header tabela
+  let cx=mar;
+  setFill('#f0f0f0'); setDraw('#cccccc');
+  doc.rect(mar,y,tbl_w,6,'FD');
+  cols.forEach(col=>{
+    setTxt('#444444'); bold(6.5);
+    doc.text(col.lbl,cx+col.w/2,y+4,{align:'center'});
+    cx+=col.w;
+  });
+  y+=6;
+
+  // Linhas
+  horas.forEach((h,ri)=>{
     const v=porHora[h]||{func:{norm:0,elet:0},cli:{norm:0,elet:0},ifd:{norm:0,elet:0}};
     const fv=typeof v.func==='object'?v.func:{norm:v.func||0,elet:0};
     const cv=typeof v.cli==='object'?v.cli:{norm:v.cli||0,elet:0};
@@ -566,100 +670,55 @@ function gerarPDF(){
     const tot=(fv.norm+fv.elet)+(cv.norm+cv.elet)+(iv.norm+iv.elet);
     const eletH=fv.elet+cv.elet+iv.elet;
     const tn=getTurno(h);
-    const tl=tn==='manha'?'Manhã':tn==='tarde'?'Tarde':'Noite';
-    const cor=tn==='manha'?'#b8860b':tn==='tarde'?'#1f6feb':'#7b5ea7';
-    const bw=Math.round(tot/maxV*80);
-    const bg=h%2===0?'#fafafa':'#fff';
-    return `<tr style="background:${bg}">
-      <td style="padding:7px 8px;border:1px solid #ddd"><b>${h}h–${h+1}h</b></td>
-      <td style="padding:7px 8px;border:1px solid #ddd;color:${cor};font-weight:700">${tl}</td>
-      <td style="padding:7px 8px;border:1px solid #ddd;text-align:center">${fv.norm+fv.elet}<br><span style="font-size:10px;color:#999">🚲${fv.norm} ⚡${fv.elet}</span></td>
-      <td style="padding:7px 8px;border:1px solid #ddd;text-align:center">${cv.norm+cv.elet}<br><span style="font-size:10px;color:#999">🚲${cv.norm} ⚡${cv.elet}</span></td>
-      <td style="padding:7px 8px;border:1px solid #ddd;text-align:center">${iv.norm+iv.elet}<br><span style="font-size:10px;color:#999">🚲${iv.norm} ⚡${iv.elet}</span></td>
-      <td style="padding:7px 8px;border:1px solid #ddd;text-align:center;font-weight:700">${tot}</td>
-      <td style="padding:7px 8px;border:1px solid #ddd;text-align:center;color:#7b5ea7;font-weight:700">${eletH>0?'⚡'+eletH:'—'}</td>
-      <td style="padding:7px 8px;border:1px solid #ddd"><div style="height:8px;border-radius:4px;width:${bw}px;min-width:${tot>0?4:0}px;background:${cor}"></div></td>
-    </tr>`;
-  }).join('');
+    const tl=tn==='manha'?'Manha':tn==='tarde'?'Tarde':'Noite';
+    const tcol=tn==='manha'?'#b8860b':tn==='tarde'?'#1f6feb':'#7b5ea7';
+    const rh=7;
 
-  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
-<title>Bicicletário SV – Relatório ${dataStr}</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Arial,sans-serif;color:#111;background:#fff;padding:28px;max-width:750px;margin:0 auto}
-.header{display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:14px;border-bottom:3px solid #111;margin-bottom:24px}
-.logo{font-size:24px;font-weight:900}.sub{font-size:12px;color:#777;margin-top:4px}
-.meta{text-align:right;font-size:12px;color:#555}.meta b{display:block;font-size:14px;color:#111;margin-bottom:2px}
-.section{margin-bottom:24px}
-.section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#555;margin-bottom:12px;padding-bottom:4px;border-bottom:1px solid #ddd}
-.totais{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
-.box{border:2px solid #eee;border-radius:10px;padding:14px 10px;text-align:center}
-.box-num{font-size:32px;font-weight:900;line-height:1}
-.box-sub{font-size:10px;color:#888;margin-top:4px}
-.box-lbl{font-size:10px;font-weight:600;text-transform:uppercase;color:#777;margin-top:4px}
-.box.total .box-num{color:#b8860b}.box.func .box-num{color:#1a7f37}.box.cli .box-num{color:#1f6feb}.box.ifd .box-num{color:#b71c1c}
-.bike-resumo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.bike-box{border:2px solid #eee;border-radius:10px;padding:16px;display:flex;align-items:center;gap:14px}
-.bike-box.elet{border-color:#d4b8ff;background:#faf5ff}
-.bike-num{font-size:36px;font-weight:900}
-.bike-box.elet .bike-num{color:#7b5ea7}
-.bike-info b{display:block;font-size:14px;color:#111;margin-bottom:2px}
-.bike-info span{font-size:12px;color:#777}
-.turnos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.turno{border:1px solid #eee;border-radius:10px;padding:14px;text-align:center}
-.turno-icon{font-size:20px;margin-bottom:4px}.turno-nome{font-size:11px;font-weight:700;text-transform:uppercase;color:#555}
-.turno-hora{font-size:10px;color:#888;margin-bottom:8px}.turno-num{font-size:28px;font-weight:900;color:#111;line-height:1}
-.turno-det{font-size:10px;color:#777;margin-top:4px}
-.pico{background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:10px 14px;font-size:12px;font-weight:600;color:#856404;margin-top:12px}
-table{width:100%;border-collapse:collapse;font-size:11px}
-th{background:#f4f4f4;padding:7px 8px;text-align:left;font-weight:700;border:1px solid #ddd;font-size:10px;text-transform:uppercase;letter-spacing:0.5px}
-.footer{margin-top:28px;padding-top:10px;border-top:1px solid #ddd;font-size:11px;color:#aaa;text-align:center}
-@media print{body{padding:0}}@page{margin:1.5cm;size:A4}
-</style></head><body>
-<div class="header">
-  <div><div class="logo">🚲 Bicicletário SV</div><div class="sub">Relatório Diário de Acessos</div></div>
-  <div class="meta"><b>${dataStr}</b>Gerado às ${horaStr}</div>
-</div>
-<div class="section">
-  <div class="section-title">Totais por Categoria</div>
-  <div class="totais">
-    <div class="box total"><div class="box-num">${total}</div><div class="box-lbl">Total Geral</div></div>
-    <div class="box func"><div class="box-num">${f}</div><div class="box-sub">🚲${contadores.func.norm} ⚡${contadores.func.elet}</div><div class="box-lbl">👷 Funcionários</div></div>
-    <div class="box cli"><div class="box-num">${c}</div><div class="box-sub">🚲${contadores.cli.norm} ⚡${contadores.cli.elet}</div><div class="box-lbl">🧑 Clientes</div></div>
-    <div class="box ifd"><div class="box-num">${i}</div><div class="box-sub">🚲${contadores.ifd.norm} ⚡${contadores.ifd.elet}</div><div class="box-lbl">🛵 iFood</div></div>
-  </div>
-</div>
-<div class="section">
-  <div class="section-title">Resumo — Tipo de Bike</div>
-  <div class="bike-resumo">
-    <div class="bike-box elet"><div class="bike-num">⚡${elet}</div><div class="bike-info"><b>Bikes Elétricas</b><span>${pctElet}% do total</span></div></div>
-    <div class="bike-box"><div class="bike-num">🚲${norm}</div><div class="bike-info"><b>Bikes Normais</b><span>${pctNorm}% do total</span></div></div>
-  </div>
-</div>
-<div class="section">
-  <div class="section-title">Volume por Turno</div>
-  <div class="turnos">
-    <div class="turno"><div class="turno-icon">🌅</div><div class="turno-nome">Manhã</div><div class="turno-hora">06h–12h</div><div class="turno-num">${totT(t.manha)}</div><div class="turno-det">${t.manha.func.norm+t.manha.func.elet} func · ${t.manha.cli.norm+t.manha.cli.elet} cli · ${t.manha.ifd.norm+t.manha.ifd.elet} iFood</div></div>
-    <div class="turno"><div class="turno-icon">☀️</div><div class="turno-nome">Tarde</div><div class="turno-hora">12h–18h</div><div class="turno-num">${totT(t.tarde)}</div><div class="turno-det">${t.tarde.func.norm+t.tarde.func.elet} func · ${t.tarde.cli.norm+t.tarde.cli.elet} cli · ${t.tarde.ifd.norm+t.tarde.ifd.elet} iFood</div></div>
-    <div class="turno"><div class="turno-icon">🌙</div><div class="turno-nome">Noite</div><div class="turno-hora">18h–00h</div><div class="turno-num">${totT(t.noite)}</div><div class="turno-det">${t.noite.func.norm+t.noite.func.elet} func · ${t.noite.cli.norm+t.noite.cli.elet} cli · ${t.noite.ifd.norm+t.noite.ifd.elet} iFood</div></div>
-  </div>
-  <div class="pico">${picoStr}</div>
-</div>
-<div class="section">
-  <div class="section-title">Detalhamento Hora a Hora</div>
-  <table><thead><tr><th>Horário</th><th>Turno</th><th>Func.</th><th>Clientes</th><th>iFood</th><th>Total</th><th>⚡ Elét.</th><th>Volume</th></tr></thead>
-  <tbody>${rows}</tbody></table>
-</div>
-<div class="footer">Bicicletário SV · Relatório gerado em ${dataStr} às ${horaStr}</div>
-</body></html>`;
+    setFill(ri%2===0?'#fafafa':'#ffffff');
+    setDraw('#e8e8e8');
+    doc.rect(mar,y,tbl_w,rh,'FD');
 
-  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url; a.download=`bicicletario-sv-${now.toLocaleDateString('pt-BR').replace(/\//g,'-')}.html`;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
-  mostrarToast('📄 Arquivo baixado! Abra e imprima como PDF');
+    cx=mar; normal(7); setTxt('#111111');
+    // Horario
+    bold(7); doc.text(`${h}h-${h+1}h`,cx+cols[0].w/2,y+4.5,{align:'center'}); cx+=cols[0].w;
+    // Turno
+    setTxt(tcol); bold(7); doc.text(tl,cx+cols[1].w/2,y+4.5,{align:'center'}); cx+=cols[1].w;
+    // Func
+    setTxt('#111111'); normal(7);
+    doc.text(`${fv.norm+fv.elet}`,cx+cols[2].w/2,y+3.5,{align:'center'});
+    setTxt('#aaaaaa'); doc.setFontSize(5.5);
+    doc.text(`B${fv.norm} E${fv.elet}`,cx+cols[2].w/2,y+6.2,{align:'center'}); cx+=cols[2].w;
+    // Clientes
+    setTxt('#111111'); normal(7);
+    doc.text(`${cv.norm+cv.elet}`,cx+cols[3].w/2,y+3.5,{align:'center'});
+    setTxt('#aaaaaa'); doc.setFontSize(5.5);
+    doc.text(`B${cv.norm} E${cv.elet}`,cx+cols[3].w/2,y+6.2,{align:'center'}); cx+=cols[3].w;
+    // iFood
+    setTxt('#111111'); normal(7);
+    doc.text(`${iv.norm+iv.elet}`,cx+cols[4].w/2,y+3.5,{align:'center'});
+    setTxt('#aaaaaa'); doc.setFontSize(5.5);
+    doc.text(`B${iv.norm} E${iv.elet}`,cx+cols[4].w/2,y+6.2,{align:'center'}); cx+=cols[4].w;
+    // Total
+    setTxt('#111111'); bold(8); doc.text(`${tot}`,cx+cols[5].w/2,y+4.5,{align:'center'}); cx+=cols[5].w;
+    // Elet
+    setTxt(eletH>0?'#7b5ea7':'#cccccc'); bold(7);
+    doc.text(eletH>0?`${eletH}`:'—',cx+cols[6].w/2,y+4.5,{align:'center'}); cx+=cols[6].w;
+    // Barra de volume
+    if(tot>0){
+      const blen=Math.max(1,Math.round(tot/maxV*(cols[7].w-6)));
+      setFill(tcol); doc.rect(cx+2,y+2.5,blen,2,'F');
+    }
+    y+=rh;
+  });
+
+  y+=6;
+  // ── Rodapé ──
+  setDraw('#dddddd'); doc.line(mar,y,W-mar,y); y+=4;
+  setTxt('#aaaaaa'); normal(7);
+  doc.text(`Bicicletario SV  |  Relatorio gerado em ${dataStr} as ${horaStr}`,W/2,y,{align:'center'});
+
+  doc.save(nomeArq);
+  mostrarToast('✅ PDF baixado com sucesso!');
 }
 
 function atualizarDataHora(){
@@ -685,5 +744,6 @@ function mostrarToast(msg){
   clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2400);
 }
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </body>
 </html>
